@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UTeam — Калькулятор тарифів (демо)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f6f5; --surface:#fff; --surface-2:#fbfbfa;
+    --ink:#1c1d1f; --muted:#76787d; --faint:#9a9ca1;
+    --line:#e8e8e6; --line-strong:#d9d9d6;
+    --accent:#3f4651; --accent-soft:#eef0f2;
+    --radius:16px; --radius-sm:10px;
+    --shadow:0 1px 2px rgba(20,20,20,.04), 0 8px 24px rgba(20,20,20,.05);
+    --shadow-hover:0 2px 4px rgba(20,20,20,.05), 0 16px 40px rgba(20,20,20,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{font-family:"Outfit",system-ui,sans-serif;font-weight:400;color:var(--ink);background:var(--bg);line-height:1.5;padding:48px 20px 80px}
+  .wrap{max-width:1140px;margin:0 auto}
+  .demo-flag{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:6px 12px;border-radius:100px;margin-bottom:28px}
+  .demo-flag b{font-weight:500;color:var(--ink)}
+  .demo-flag .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.6}
+  .builder{font-size:clamp(26px,4vw,40px);font-weight:300;letter-spacing:-.01em;line-height:1.25;margin-bottom:32px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+  .builder .pad{color:var(--ink)}
+  /* Кастомний дропдаун: великий текст у тригері, нормальний компактний список */
+  .dd{position:relative;display:inline-flex;vertical-align:middle}
+  .dd-trigger{appearance:none;font-family:inherit;font-size:inherit;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:14px;padding:6px 46px 6px 18px;cursor:pointer;line-height:1.25;position:relative;transition:border-color .15s,box-shadow .15s}
+  .dd-trigger:hover{border-color:var(--accent)}
+  .dd-trigger.open,.dd-trigger:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .dd-trigger::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-65%) rotate(45deg);transition:transform .2s;pointer-events:none}
+  .dd-trigger.open::after{transform:translateY(-30%) rotate(-135deg)}
+  .dd-menu{position:absolute;top:calc(100% + 8px);left:0;width:max-content;min-width:240px;max-width:320px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-hover);padding:6px;z-index:40;opacity:0;transform:translateY(-6px) scale(.99);transform-origin:top left;pointer-events:none;transition:opacity .15s,transform .15s}
+  .dd-menu.open{opacity:1;transform:none;pointer-events:auto}
+  .dd-search{width:100%;font-family:inherit;font-size:14px;font-weight:400;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-bottom:6px}
+  .dd-search::placeholder{color:var(--faint)}
+  .dd-search:focus{outline:none;border-color:var(--accent);background:#fff}
+  .dd-list{max-height:264px;overflow-y:auto;display:flex;flex-direction:column;gap:1px;scrollbar-width:thin}
+  .dd-opt{font-family:inherit;font-size:15px;font-weight:400;color:var(--ink);text-align:left;background:none;border:none;border-radius:9px;padding:10px 12px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;white-space:nowrap;transition:background .12s}
+  .dd-opt:hover{background:var(--accent-soft)}
+  .dd-opt[aria-selected="true"]{background:var(--accent-soft);font-weight:500}
+  .dd-opt .tick{flex:none;color:var(--accent);opacity:0}
+  .dd-opt[aria-selected="true"] .tick{opacity:1}
+  .dd-empty{padding:16px 12px;font-size:13px;color:var(--muted);text-align:center}
+  .segs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .seg{font-family:inherit;font-size:15px;font-weight:400;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:100px;padding:11px 22px;cursor:pointer;display:inline-flex;align-items:center;gap:9px;transition:all .15s}
+  .seg:hover{border-color:var(--line-strong);color:var(--ink)}
+  .seg[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:500}
+  .seg .ico{font-size:16px;line-height:1}
+  .seg[hidden]{display:none}
+  .conns{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .conns[hidden]{display:none}
+  .conn-label{font-size:13px;color:var(--muted);margin-right:2px}
+  .conn{font-family:inherit;font-size:13px;font-weight:400;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;transition:all .12s}
+  .conn:hover{border-color:var(--line-strong);color:var(--ink)}
+  .conn[aria-selected="true"]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent);font-weight:500}
+  .addons{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .addons[hidden]{display:none}
+  .addons-label{font-size:13px;color:var(--muted);margin-right:2px}
+  .addon{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer;transition:all .12s}
+  .addon:hover{border-color:var(--line-strong)}
+  .addon.on{background:var(--accent-soft);border-color:var(--accent)}
+  .addon input{accent-color:var(--accent);cursor:pointer;margin:0}
+  .addon-price{color:var(--muted);font-weight:500}
+  .addons-hint{font-size:11px;color:var(--faint);width:100%}
+  .meta-line{font-size:13px;color:var(--faint);margin:14px 2px 26px;min-height:18px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(238px,1fr));gap:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:26px 24px 22px;display:flex;flex-direction:column;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s,border-color .18s}
+  .card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover);border-color:var(--line-strong)}
+  .card .speedmeter{width:54px;height:54px;border-radius:14px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;margin-bottom:18px;color:var(--accent)}
+  .card h3{font-size:19px;font-weight:500;letter-spacing:-.01em;margin-bottom:2px}
+  .card .desc{font-size:13px;color:var(--muted);font-weight:300;margin-bottom:18px;min-height:34px}
+  .card .price{margin-bottom:20px}
+  .card .price .row{display:flex;align-items:baseline;gap:6px}
+  .card .price .num{font-size:34px;font-weight:500;letter-spacing:-.02em}
+  .card .price .per{font-size:13px;color:var(--muted)}
+  .card .price.indiv .num{font-size:22px}
+  .card .price .breakdown{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--muted);font-weight:300}
+  .card .price .breakdown .base{color:var(--ink);font-weight:400}
+  .card .price .breakdown .plus{color:var(--accent);font-weight:500;background:var(--accent-soft);border-radius:6px;padding:2px 7px}
+  .card ul{list-style:none;display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
+  .card li{font-size:13.5px;color:var(--ink);font-weight:300;display:flex;gap:9px;align-items:flex-start}
+  .card li svg{flex:none;margin-top:2px;color:var(--accent);opacity:.75}
+  .card li.tech{color:var(--muted)}
+  /* Primary CTA — єдиний стиль для всіх кнопок (картки, модалка, форма уточнення) */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit;font-size:14px;font-weight:500;color:#fff;background:var(--ink);border:1px solid var(--ink);border-radius:12px;padding:13px 24px;cursor:pointer;text-align:center;line-height:1.2;transition:opacity .15s,transform .1s}
+  .btn:hover{opacity:.88}.btn:active{transform:scale(.99)}
+  .card .btn{margin-top:auto;width:100%}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);font-weight:300;padding:56px 20px;border:1px dashed var(--line-strong);border-radius:var(--radius);background:var(--surface-2)}
+  /* форма-уточнення (порожній стан) */
+  .ask{grid-column:1/-1;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:44px 28px;box-shadow:var(--shadow);max-width:560px;margin:0 auto}
+  .ask-ic{font-size:30px;margin-bottom:12px}
+  .ask h3{font-size:20px;font-weight:500;margin-bottom:10px}
+  .ask p{font-size:14px;font-weight:300;color:var(--muted);line-height:1.6;max-width:420px;margin:0 auto 22px}
+  .ask-btn{padding-left:34px;padding-right:34px;margin-bottom:20px}
+  .ask-msgs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .msg{font-size:13px;font-weight:500;text-decoration:none;color:var(--ink);background:var(--accent-soft);border:1px solid var(--line);border-radius:100px;padding:9px 18px;transition:all .15s}
+  .msg:hover{border-color:var(--accent);background:#fff}
+  /* модалка */
+  .modal{position:fixed;inset:0;background:rgba(20,20,22,.45);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+  .modal.show{opacity:1;pointer-events:auto}
+  .modal-card{position:relative;background:var(--surface);border-radius:20px;padding:36px 32px 28px;width:100%;max-width:420px;box-shadow:var(--shadow-hover);transform:translateY(12px) scale(.98);transition:transform .2s}
+  .modal.show .modal-card{transform:none}
+  .modal-x{position:absolute;top:16px;right:16px;width:32px;height:32px;border:none;background:var(--accent-soft);border-radius:50%;cursor:pointer;color:var(--muted);font-size:13px}
+  .modal-x:hover{background:var(--line-strong)}
+  .modal-card h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin-bottom:6px}
+  .modal-sub{font-size:13px;color:var(--muted);font-weight:300;margin-bottom:22px}
+  .modal-sub b{color:var(--ink);font-weight:500}
+  .modal form{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+  .modal input{font-family:inherit;font-size:15px;font-weight:400;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:12px;padding:13px 16px;transition:border-color .15s,box-shadow .15s}
+  .modal input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);background:#fff}
+  .modal .btn{width:100%}
+  .modal-or{text-align:center;font-size:12px;color:var(--faint);font-weight:300;margin-bottom:14px;position:relative}
+  .modal-msgs{display:flex;gap:8px}
+  .modal-msgs .msg{flex:1;text-align:center}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:14px;padding:14px 22px;border-radius:12px;box-shadow:var(--shadow-hover);opacity:0;pointer-events:none;transition:all .25s;max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast b{font-weight:500}
+  footer{margin-top:48px;font-size:12px;color:var(--faint);font-weight:300}
+  @media (max-width:560px){body{padding:32px 16px 64px}.builder{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demo-flag"><span class="dot"></span><span><b>Демо калькулятора</b> · структура та ціни — з реальних даних UTeam (грудень 2025)</span></div>
+
+  <h1 class="builder">
+    <span class="pad">Підключити</span>
+    <span class="dd" id="ddService"></span>
+    <span class="pad">у</span>
+    <span class="dd" id="ddCity"></span>
+  </h1>
+
+  <div class="segs" id="segs" role="tablist" aria-label="Тип забудови">
+    <button class="seg" role="tab" data-group="city" aria-selected="true"><span class="ico">🏢</span> Квартира</button>
+    <button class="seg" role="tab" data-group="house" aria-selected="false"><span class="ico">🏡</span> Приватний будинок</button>
+    <button class="seg" role="tab" data-group="business" aria-selected="false"><span class="ico">💼</span> Бізнес</button>
+  </div>
+
+  <div class="conns" id="conns" role="tablist" aria-label="Тип підключення"></div>
+  <div class="addons" id="addons" aria-label="Додаткові опції"></div>
+  <div class="meta-line" id="metaLine"></div>
+  <div class="cards" id="cards"></div>
+  <footer>UTeam · демонстраційний прототип. Ціни та покриття — з реальної моделі даних (27 населених пунктів, лінійки U-city / U-house / U-business).</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- Модалка заявки -->
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="Заявка на підключення">
+    <button class="modal-x" data-close aria-label="Закрити">✕</button>
+    <h2>Замовити підключення</h2>
+    <p class="modal-sub">Ваш вибір: <b id="mSubject"></b></p>
+    <form novalidate>
+      <input type="text" name="name" placeholder="Ваше ім'я" autocomplete="name">
+      <input type="tel" name="phone" placeholder="+38 0__ ___ __ __" autocomplete="tel" required>
+      <input type="text" name="addr" placeholder="Адреса (вулиця, будинок) — за бажанням" autocomplete="street-address">
+      <button type="submit" class="btn">Залишити заявку</button>
+    </form>
+    <div class="modal-or">або напишіть зручним способом</div>
+    <div class="modal-msgs">
+      <a class="msg tg" href="https://t.me/UTeam_bot" target="_blank" rel="noopener">Telegram</a>
+      <a class="msg vb" href="viber://chat?number=%2B380995557050" target="_blank" rel="noopener">Viber</a>
+      <a class="msg ph" href="tel:0995557050">Подзвонити</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const COVERAGE = {"Івано-Франківськ":{"city":["GPON","комутатор_IPOE","комутатор_PPPOE"],"house":["GPON","EPON"],"business":["GPON","комутатор_IPOE","комутатор_PPPOE"]},"Єзупіль":{"house":["GPON"],"business":["GPON"]},"Сілець":{"house":["GPON"],"business":["GPON"]},"Тязів":{"house":["EPON"],"business":["EPON"]},"Клузів":{"house":["EPON"],"business":["EPON"]},"Ямниця":{"house":["EPON"],"business":["EPON"]},"Павлівка":{"house":["EPON"],"business":["EPON"]},"Рибне":{"house":["EPON"],"business":["EPON"]},"Загвіздя":{"house":["EPON"],"business":["EPON"]},"Чукалівка":{"house":["EPON"],"business":["EPON"]},"Черніїв":{"house":["EPON"],"business":["EPON"]},"Березівка":{"house":["EPON"],"business":["EPON"]},"Братківці":{"house":["EPON"],"business":["EPON"]},"Хриплин":{"house":["EPON"],"business":["EPON"]},"Угринів":{"house":["GPON"],"business":["GPON"]},"Крихівці":{"house":["GPON"],"business":["GPON"]},"Микитинці":{"house":["GPON"],"business":["GPON"]},"Угорники":{"house":["GPON"],"business":["GPON"]},"Підлужжя":{"house":["GPON"],"business":["GPON"]},"Вовчинець":{"house":["GPON"],"business":["GPON"]},"Долина":{"city":["GPON"],"business":["GPON"]},"Бурштин":{"city":["GPON"],"house":["GPON"],"business":["GPON"]},"Делятин":{"city":["GPON"],"house":["GPON"],"business":["GPON"]},"Яремче":{"city":["GPON","комутатор_IPOE"],"house":["GPON"],"business":["GPON"]},"Микуличин":{"house":["GPON"],"business":["GPON"]},"Татарів":{"house":["GPON"],"business":["GPON"]},"Заріччя":{"house":["GPON"],"business":["GPON"]}};
+
+/* Реальні ціни UTeam (грудень 2025) — вбудовано (працює навіть з file://) */
+const PRICES = {"Івано-Франківськ":{"city":{"optic":[{"name":"U-city200","speed":200,"price":350},{"name":"U-city300","speed":300,"price":390},{"name":"U-city1000","speed":1000,"price":450}],"eth":[{"name":"U-city100","speed":100,"price":330},{"name":"U-city200","speed":200,"price":350},{"name":"U-city300","speed":300,"price":390},{"name":"U-city1000","speed":1000,"price":450}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}],"eth":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]},"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]}},"Яремче":{"city":{"optic":[{"name":"U-city200","speed":200,"price":350},{"name":"U-city300","speed":300,"price":390},{"name":"U-city1000","speed":1000,"price":450}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]},"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]}},"Делятин":{"city":{"optic":[{"name":"U-city200","speed":200,"price":350},{"name":"U-city300","speed":300,"price":390},{"name":"U-city1000","speed":1000,"price":450}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]},"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]}},"Микуличин":{"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Єзупіль":{"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Павлівка":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Ямниця":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Загвіздя":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Хриплин":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Черніїв":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Рибне":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Братківці":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Березівка":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Чукалівка":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Сілець":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Тязів":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Микитинці":{"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Клузів":{"house":{"optic":[{"name":"U-house100","speed":100,"price":380},{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":550}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Крихівці":{"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Татарів":{"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Підлужжя":{"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Вовчинець":{"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Угорники":{"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Угринів":{"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Заріччя":{"house":{"optic":[{"name":"U-house200","speed":200,"price":410},{"name":"U-house300","speed":300,"price":450},{"name":"U-house1000","speed":1000,"price":500}]},"business":{"optic":[{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 200","speed":200,"price":800},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null},{"name":"U-business 1000","speed":1000,"price":null}]}},"Бурштин":{"city":{"optic":[{"name":"U-city100","speed":100,"price":180},{"name":"U-city200","speed":200,"price":200},{"name":"U-city300","speed":300,"price":220},{"name":"U-city1000","speed":1000,"price":250}]},"business":{"optic":[{"name":"U-business 50","speed":50,"price":350},{"name":"U-business 100","speed":100,"price":600},{"name":"U-business 300","speed":300,"price":1000},{"name":"U-business 500","speed":500,"price":null}]},"house":{"optic":[{"name":"U-city100","speed":100,"price":180},{"name":"U-city200","speed":200,"price":200},{"name":"U-city300","speed":300,"price":220},{"name":"U-city1000","speed":1000,"price":250}]}}};
+
+const TV = { name:"Телебачення", desc:"Повний пакет популярних телеканалів для фільмів, спорту, новин та розваг", price:120, features:[">350 телеканалів",">260 у HD якості","Бібліотека фільмів та серіалів","Перегляд на 5 пристроях одночасно"] };
+const GROUP_LABEL = {city:"Квартира", house:"Приватний будинок", business:"Бізнес"};
+/* Тип підключення для клієнта — людською мовою (optic=GPON/EPON, eth=комутатор/вита пара) */
+const CONN_LABEL = {optic:"Оптика", eth:"Ethernet (вита пара)"};
+const CONN_ORDER = ["optic","eth"];
+
+/* Додаткові опції (доступні всім, накидуються зверху за дод. плату).
+   IP-адреса = 50 грн (з даних UTeam). Ціни ТБ-опцій — ПЛЕЙСХОЛДЕР до уточнення клієнтом. */
+const ADDONS = [
+  {key:"prostotv", label:"Prosto TV", price:60, demo:true},
+  {key:"megogo",   label:"Megogo",    price:79, demo:true},
+  {key:"ip",       label:"Виділена IP-адреса", price:50, demo:false},
+];
+const FEATURES = ["Безкоштовне підключення","Працює без світла","Кредит довіри до 3 днів"];
+
+/* Реальні контакти UTeam (для швидкого зв'язку) */
+const MSG_LINKS = `
+  <a class="msg tg" href="https://t.me/UTeam_bot" target="_blank" rel="noopener">Telegram</a>
+  <a class="msg vb" href="viber://chat?number=%2B380995557050" target="_blank" rel="noopener">Viber</a>
+  <a class="msg ph" href="tel:0995557050">(099) 555-70-50</a>`;
+
+const $ddCity=document.getElementById('ddCity'),$ddService=document.getElementById('ddService'),$segs=document.getElementById('segs'),$cards=document.getElementById('cards'),$meta=document.getElementById('metaLine'),$toast=document.getElementById('toast'),modal=document.getElementById('modal'),$conns=document.getElementById('conns'),$addons=document.getElementById('addons');
+
+/* Кастомний дропдаун — великий тригер, компактний список (+опц. пошук) */
+function createDropdown(host,{options,value,onChange,search=false,ariaLabel}){
+  let open=false,filter='';
+  const trigger=document.createElement('button');
+  trigger.type='button';trigger.className='dd-trigger';
+  trigger.setAttribute('aria-haspopup','listbox');
+  if(ariaLabel)trigger.setAttribute('aria-label',ariaLabel);
+  const menu=document.createElement('div');
+  menu.className='dd-menu';menu.setAttribute('role','listbox');
+  let searchEl=null;
+  if(search){searchEl=document.createElement('input');searchEl.className='dd-search';searchEl.type='text';searchEl.placeholder='Пошук населеного пункту…';menu.appendChild(searchEl);}
+  const list=document.createElement('div');list.className='dd-list';menu.appendChild(list);
+  host.appendChild(trigger);host.appendChild(menu);
+  const labelFor=v=>{const o=options.find(o=>o.value===v);return o?o.label:'';};
+  const renderTrigger=()=>{trigger.innerHTML=`<span>${labelFor(value)}</span>`;};
+  function renderList(){
+    const f=filter.trim().toLowerCase();
+    const items=options.filter(o=>!f||o.label.toLowerCase().includes(f));
+    if(!items.length){list.innerHTML='<div class="dd-empty">Нічого не знайдено</div>';return;}
+    list.innerHTML=items.map(o=>`<button type="button" class="dd-opt" role="option" data-val="${o.value}" aria-selected="${o.value===value}">${o.label}<span class="tick">${ICON_CHECK}</span></button>`).join('');
+  }
+  const openMenu=()=>{open=true;trigger.classList.add('open');menu.classList.add('open');if(searchEl){searchEl.value='';filter='';renderList();setTimeout(()=>searchEl.focus(),40);}};
+  const closeMenu=()=>{open=false;trigger.classList.remove('open');menu.classList.remove('open');};
+  trigger.addEventListener('click',e=>{e.stopPropagation();open?closeMenu():openMenu();});
+  list.addEventListener('click',e=>{const b=e.target.closest('.dd-opt');if(!b)return;value=b.dataset.val;renderTrigger();renderList();closeMenu();onChange&&onChange(value);});
+  if(searchEl)searchEl.addEventListener('input',e=>{filter=e.target.value;renderList();});
+  document.addEventListener('click',e=>{if(open&&!host.contains(e.target))closeMenu();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)closeMenu();});
+  renderTrigger();renderList();
+  return {setValue(v){value=v;renderTrigger();renderList();},getValue:()=>value};
+}
+const state={city:"Івано-Франківськ",group:"city",service:"internet",conn:"optic",addons:{}};
+function addonsSum(){return ADDONS.reduce((s,a)=>s+(state.addons[a.key]?a.price:0),0);}
+function activeAddons(){return ADDONS.filter(a=>state.addons[a.key]);}
+
+const ICON_CHECK=`<svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M13 4.5 6.5 11 3 7.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_GAUGE=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M4 18a8 8 0 1 1 16 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12 18l4-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const ICON_TV=`<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M9 21h6M12 6V3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+
+// доступні типи підключення для (місто+група)
+function connsFor(city,group){
+  const g=(PRICES[city]||{})[group];
+  if(!g) return [];
+  return CONN_ORDER.filter(b=>g[b]&&g[b].length);
+}
+// тарифи для (місто+група+тип)
+function tariffsFor(city,group,conn){
+  const g=(PRICES[city]||{})[group];
+  if(!g) return [];
+  return g[conn] || g[CONN_ORDER.find(b=>g[b])] || [];
+}
+
+function renderSegs(){
+  // Усі таби завжди видимі — нічого не ховаємо. Недоступні просто покажуть форму уточнення.
+  $segs.querySelectorAll('.seg').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.group===state.group));});
+  $segs.hidden=(state.service==='tv');
+}
+
+function renderConns(){
+  const list=connsFor(state.city,state.group);
+  if(!list.includes(state.conn)) state.conn=list[0]||'optic';
+  // перемикач ЛИШЕ коли типів >1; один тип → передвибрано (показ у картці рядком)
+  if(state.service==='tv' || list.length<2){$conns.hidden=true;$conns.innerHTML='';return;}
+  $conns.hidden=false;
+  $conns.innerHTML=`<span class="conn-label">Тип підключення:</span>`+list.map(b=>
+    `<button class="conn" data-conn="${b}" aria-selected="${b===state.conn}">${CONN_LABEL[b]}</button>`).join('');
+}
+
+function priceHtml(t){
+  if(t.price==null) return `<div class="price indiv"><div class="row"><span class="num">за запитом</span></div></div>`;
+  const add=addonsSum();
+  const total=t.price+add;
+  const breakdown = add>0
+    ? `<div class="breakdown"><span class="base">Тариф ${t.price} ₴</span><span class="plus">+ опції ${add} ₴</span></div>`
+    : '';
+  return `<div class="price"><div class="row"><span class="num">${total}</span><span class="per">грн/міс</span></div>${breakdown}</div>`;
+}
+
+function renderAddons(){
+  // показуємо лише для інтернету (для ТБ — нема сенсу)
+  if(state.service==='tv'){$addons.hidden=true;$addons.innerHTML='';return;}
+  $addons.hidden=false;
+  $addons.innerHTML=`<span class="addons-label">Додатково:</span>`+ADDONS.map(a=>
+    `<label class="addon ${state.addons[a.key]?'on':''}">
+       <input type="checkbox" data-addon="${a.key}" ${state.addons[a.key]?'checked':''}>
+       <span>${a.label}</span><span class="addon-price">+${a.price} грн${a.demo?'*':''}</span>
+     </label>`).join('') + `<span class="addons-hint">* орієнтовна ціна — уточнюється</span>`;
+}
+
+function render(){
+  renderSegs();
+  renderConns();
+  renderAddons();
+  if(state.service==='tv'){
+    $meta.textContent=`Телебачення у: ${state.city}`;
+    $cards.innerHTML=`<div class="card"><div class="speedmeter">${ICON_TV}</div><h3>${TV.name}</h3><div class="desc">${TV.desc}</div><div class="price"><span class="num">${TV.price}</span><span class="per">грн/міс</span></div><ul>${TV.features.map(f=>`<li>${ICON_CHECK}${f}</li>`).join('')}</ul><button class="btn" data-tariff="Телебачення">Замовити</button></div>`;
+    bind();return;
+  }
+  const techLabel=CONN_LABEL[state.conn]||"—";
+  const list=tariffsFor(state.city,state.group,state.conn);
+  if(!list.length){
+    $meta.textContent=`${GROUP_LABEL[state.group]} · ${state.city}`;
+    $cards.innerHTML=`
+      <div class="ask">
+        <div class="ask-ic">📍</div>
+        <h3>Уточнимо саме для вашої адреси</h3>
+        <p>Ми ще не маємо точних тарифів для варіанту «${GROUP_LABEL[state.group]}» у «${state.city}». Залиште номер — передзвонимо й підберемо найкраще, або напишіть у зручний месенджер.</p>
+        <button class="btn ask-btn" data-ask="1">Залишити заявку</button>
+        <div class="ask-msgs">${MSG_LINKS}</div>
+      </div>`;
+    bind();return;
+  }
+  $meta.textContent=`${GROUP_LABEL[state.group]} · ${state.city} · технологія: ${techLabel}`;
+  $cards.innerHTML=list.map(t=>`
+    <div class="card">
+      <div class="speedmeter">${ICON_GAUGE}</div>
+      <h3>${t.name}</h3>
+      <div class="desc">${t.speed?('Інтернет до '+t.speed+' Мбіт/с'):''}</div>
+      ${priceHtml(t)}
+      <ul>
+        ${t.speed?`<li class="tech">${ICON_CHECK}Швидкість до ${t.speed} Мбіт/с</li>`:''}
+        ${FEATURES.map(f=>`<li>${ICON_CHECK}${f}</li>`).join('')}
+        <li class="tech">${ICON_CHECK}Технологія: ${techLabel}</li>
+      </ul>
+      <button class="btn" data-tariff="${t.name}">Замовити</button>
+    </div>`).join('');
+  bind();
+}
+function bind(){
+  $cards.querySelectorAll('.btn').forEach(b=>b.addEventListener('click',()=>{
+    const where=state.service==='tv'?state.city:`${GROUP_LABEL[state.group]}, ${state.city}`;
+    openModal(b.dataset.tariff ? `${b.dataset.tariff} — ${where}` : where);
+  }));
+}
+
+/* ── Модалка заявки ─────────────────────────────────────────── */
+function openModal(subject){
+  document.getElementById('mSubject').textContent = subject || `${state.city}`;
+  modal.classList.add('show');
+  document.body.style.overflow='hidden';
+  setTimeout(()=>modal.querySelector('input[name=name]')?.focus(),50);
+}
+function closeModal(){modal.classList.remove('show');document.body.style.overflow='';}
+
+(function init(){
+  const cities=Object.keys(COVERAGE).sort((a,b)=>a==="Івано-Франківськ"?-1:b==="Івано-Франківськ"?1:a.localeCompare(b,'uk'));
+  createDropdown($ddService,{ariaLabel:'Послуга',value:state.service,options:[{value:'internet',label:'Інтернет'},{value:'tv',label:'Телебачення'}],onChange:v=>{state.service=v;render();}});
+  createDropdown($ddCity,{ariaLabel:'Населений пункт',value:state.city,search:true,options:cities.map(c=>({value:c,label:c})),onChange:v=>{state.city=v;render();}});
+  $segs.addEventListener('click',e=>{const b=e.target.closest('.seg');if(!b)return;state.group=b.dataset.group;render();});
+  $conns.addEventListener('click',e=>{const b=e.target.closest('.conn');if(!b)return;state.conn=b.dataset.conn;render();});
+  $addons.addEventListener('change',e=>{const cb=e.target.closest('input[data-addon]');if(!cb)return;state.addons[cb.dataset.addon]=cb.checked;render();});
+  render();
+
+  // модалка
+  modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('[data-close]'))closeModal();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+  modal.querySelector('form').addEventListener('submit',e=>{
+    e.preventDefault();
+    const fd=new FormData(e.target);
+    closeModal();
+    toast(`Дякуємо! Передзвонимо на <b>${fd.get('phone')||'ваш номер'}</b>`);
+    e.target.reset();
+  });
+})();
+let tt;function toast(html){$toast.innerHTML=html;$toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$toast.classList.remove('show'),3000);}
+</script>
+</body>
+</html>
